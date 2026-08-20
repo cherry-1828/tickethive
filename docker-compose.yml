@@ -1,0 +1,133 @@
+services:
+  postgres:
+    image: postgres:15
+    container_name: tickethive-postgres
+    environment:
+      POSTGRES_DB: tickethive
+      POSTGRES_USER: tickethive
+      POSTGRES_PASSWORD: tickethive
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      - "5432:5432"
+    volumes:
+      - tickethive_pg:/var/lib/postgresql/data
+    entrypoint:
+      - /bin/bash
+      - -c
+      - ln -sfn /usr/share/zoneinfo/Asia/Kolkata /usr/share/zoneinfo/Asia/Calcutta && exec docker-entrypoint.sh postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tickethive -d tickethive"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  redis:
+    image: redis:7-alpine
+    container_name: tickethive-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  kafka:
+    image: apache/kafka:3.8.1
+    container_name: tickethive-kafka
+    hostname: kafka
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      CLUSTER_ID: 4L6g3nShT-eMCtK--X86sw
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 40s
+
+  show-service:
+    build:
+      context: .
+      dockerfile: show-service/Dockerfile
+    container_name: tickethive-show
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/tickethive
+      SPRING_DATASOURCE_USERNAME: tickethive
+      SPRING_DATASOURCE_PASSWORD: tickethive
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SERVER_PORT: 8081
+      TICKETHIVE_JWT_SECRET: TicketHiveDevJwtSecretKeyMustBe32b!
+      TICKETHIVE_INTERNAL_KEY: tickethive-internal-dev
+    ports:
+      - "8081:8081"
+
+  booking-service:
+    build:
+      context: .
+      dockerfile: booking-service/Dockerfile
+    container_name: tickethive-booking
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      show-service:
+        condition: service_started
+      kafka:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/tickethive
+      SPRING_DATASOURCE_USERNAME: tickethive
+      SPRING_DATASOURCE_PASSWORD: tickethive
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SERVER_PORT: 8082
+      TICKETHIVE_JWT_SECRET: TicketHiveDevJwtSecretKeyMustBe32b!
+      TICKETHIVE_INTERNAL_KEY: tickethive-internal-dev
+      SHOW_SERVICE_URL: http://show-service:8081
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_ENABLED: "true"
+    ports:
+      - "8182:8082"
+
+  web-ui:
+    build:
+      context: ./web-ui
+      dockerfile: Dockerfile
+      args:
+        VITE_SHOW_API: http://localhost:8081
+        VITE_BOOKING_API: http://localhost:8182
+    container_name: tickethive-ui
+    depends_on:
+      show-service:
+        condition: service_started
+      booking-service:
+        condition: service_started
+    ports:
+      - "5180:80"
+
+volumes:
+  tickethive_pg:

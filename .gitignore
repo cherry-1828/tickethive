@@ -1,0 +1,24 @@
+target/
+!.mvn/wrapper/maven-wrapper.jar
+.idea/
+*.iml
+*.ipr
+*.iws
+.project
+.classpath
+.settings/
+.vscode/
+*.log
+.DS_Store
+Thumbs.db
+
+node_modules/
+dist/
+web-ui/dist/
+
+.env
+.env.local
+*.swp
+
+# Docker volumes / local data
+.postgres-data/

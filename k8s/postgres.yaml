@@ -1,0 +1,51 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: tickethive-postgres
+  namespace: tickethive
+spec:
+  selector:
+    app: tickethive-postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tickethive-postgres
+  namespace: tickethive
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: tickethive-postgres
+  template:
+    metadata:
+      labels:
+        app: tickethive-postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:15
+          command: ["/bin/bash", "-c", "ln -sfn /usr/share/zoneinfo/Asia/Kolkata /usr/share/zoneinfo/Asia/Calcutta && exec docker-entrypoint.sh postgres"]
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: tickethive
+            - name: POSTGRES_USER
+              value: tickethive
+            - name: POSTGRES_PASSWORD
+              value: tickethive
+            - name: TZ
+              value: UTC
+            - name: PGTZ
+              value: UTC
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: data
+          emptyDir: {}

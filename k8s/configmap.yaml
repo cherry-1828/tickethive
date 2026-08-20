@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tickethive-config
+  namespace: tickethive
+data:
+  SPRING_DATASOURCE_URL: jdbc:postgresql://tickethive-postgres:5432/tickethive
+  SPRING_DATASOURCE_USERNAME: tickethive
+  SPRING_DATASOURCE_PASSWORD: tickethive
+  SHOW_SERVICE_URL: http://tickethive-show:8081
+  KAFKA_ENABLED: "false"
+  SPRING_DATA_REDIS_HOST: tickethive-redis
+  SPRING_DATA_REDIS_PORT: "6379"
+  TICKETHIVE_JWT_SECRET: TicketHiveDevJwtSecretKeyMustBe32b!
+  TICKETHIVE_INTERNAL_KEY: tickethive-internal-dev

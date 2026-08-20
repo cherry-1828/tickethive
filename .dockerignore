@@ -1,0 +1,10 @@
+**/.git
+**/.idea
+**/node_modules
+**/dist
+**/.env
+**/*.iml
+**/.DS_Store
+**/Thumbs.db
+**/src/test
+**/.mvn

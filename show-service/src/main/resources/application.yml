@@ -1,0 +1,54 @@
+server:
+  port: ${SERVER_PORT:8081}
+
+spring:
+  application:
+    name: show-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/tickethive}
+    username: ${SPRING_DATASOURCE_USERNAME:tickethive}
+    password: ${SPRING_DATASOURCE_PASSWORD:tickethive}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: tickethive_show
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    schemas: tickethive_show
+    default-schema: tickethive_show
+    locations: classpath:db/migration
+    validate-on-migrate: false
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+tickethive:
+  jwt:
+    secret: ${TICKETHIVE_JWT_SECRET:TicketHiveDevJwtSecretKeyMustBe32b!}
+  internal-key: ${TICKETHIVE_INTERNAL_KEY:tickethive-internal-dev}
+
+app:
+  cache:
+    ttl-seconds: 300
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when_authorized
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%X{correlationId}] %-5level [%thread] %logger{36} - %msg%n"

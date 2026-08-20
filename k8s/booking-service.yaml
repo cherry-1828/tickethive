@@ -1,0 +1,52 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: tickethive-booking
+  namespace: tickethive
+spec:
+  selector:
+    app: tickethive-booking
+  ports:
+    - name: http
+      port: 8082
+      targetPort: 8082
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tickethive-booking
+  namespace: tickethive
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: tickethive-booking
+  template:
+    metadata:
+      labels:
+        app: tickethive-booking
+    spec:
+      containers:
+        - name: booking-service
+          image: tickethive-booking:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8082
+          envFrom:
+            - configMapRef:
+                name: tickethive-config
+          env:
+            - name: SERVER_PORT
+              value: "8082"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8082
+            initialDelaySeconds: 25
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8082
+            initialDelaySeconds: 50
+            periodSeconds: 20
